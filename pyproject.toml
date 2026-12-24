@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "authdrift"
 version = "0.1.0"
-description = "Find OAuth handlers that will break when users rename their identifier."
+description = "Find OAuth code that identifies users by the email claim instead of the stable sub claim."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -40,6 +40,8 @@ authdrift = "authdrift.cli:main"
 [project.urls]
 Homepage = "https://github.com/Neelagiri65/authdrift"
 Issues = "https://github.com/Neelagiri65/authdrift/issues"
+Documentation = "https://authdrift.nativerse-ventures.com"
+Guide = "https://nativerse-ventures.com/oauth-sub-claim"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/authdrift"]
