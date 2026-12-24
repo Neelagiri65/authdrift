@@ -3,10 +3,14 @@ rules:
     message: |
       This authlib OAuth handler is using `userinfo['email']` as a user lookup key.
 
-      When a user renames their Gmail address (Google rolled out Gmail rename in
-      March 2026), the email returned by Google changes and your application will
-      silently create a duplicate user record. The same drift occurs in ~0.04% of
-      normal Sign-in-with-Google logins (Truffle Security, January 2025).
+      The `email` claim is not a stable identifier: under OpenID Connect Core
+      section 5.7, only `iss` and `sub` together identify a user reliably. Since
+      March 2026 Google lets users change their Gmail address. Per Google's
+      developer post of 2 April 2026, an application whose grant is still active
+      keeps receiving the old address; once the user has revoked that grant, the
+      next sign-in returns the new address. This lookup may then miss the
+      existing user, which can create a duplicate account and cut the user off
+      from their existing data.
 
       Fix: use `userinfo['sub']` (the OIDC subject claim) as the immutable primary
       key. Treat `userinfo['email']` as a mutable contact attribute, not an
@@ -23,11 +27,19 @@ rules:
 
   - id: firebase-auth-getUserByEmail
     message: |
-      This code uses `getUserByEmail()` to resolve a Firebase Auth user.
+      This code uses `getUserByEmail()` to resolve a Firebase Auth user. If this
+      lookup decides which account a federated sign-in maps to, it relies on a
+      value that can change. Other uses (a password reset, an admin lookup) are
+      not what this rule is about.
 
-      When a user renames their Gmail address (Google rolled out Gmail rename in
-      March 2026), the email returned by the identity provider changes and your
-      application will create a duplicate user record on next sign-in.
+      The `email` claim is not a stable identifier: under OpenID Connect Core
+      section 5.7, only `iss` and `sub` together identify a user reliably. Since
+      March 2026 Google lets users change their Gmail address. Per Google's
+      developer post of 2 April 2026, an application whose grant is still active
+      keeps receiving the old address; once the user has revoked that grant, the
+      next sign-in returns the new address. This lookup may then miss the
+      existing user, which can create a duplicate account and cut the user off
+      from their existing data.
 
       Fix: use `getUser()` with the uid or key on `user.uid` (the immutable Firebase
       subject ID). Treat email as a mutable contact attribute.
@@ -45,12 +57,18 @@ rules:
 
   - id: lucia-auth-email-as-primary-key
     message: |
-      This Lucia auth flow is resolving users by email instead of the provider's
-      immutable subject ID.
+      This code is resolving a user by email. If this lookup decides which account
+      an OAuth sign-in (for example in a Lucia auth flow) maps to, it relies on a
+      value that can change; the provider's subject ID does not.
 
-      When a user renames their Gmail address (Google rolled out Gmail rename in
-      March 2026), the email returned by the provider changes and a duplicate user
-      record will be created on next sign-in.
+      The `email` claim is not a stable identifier: under OpenID Connect Core
+      section 5.7, only `iss` and `sub` together identify a user reliably. Since
+      March 2026 Google lets users change their Gmail address. Per Google's
+      developer post of 2 April 2026, an application whose grant is still active
+      keeps receiving the old address; once the user has revoked that grant, the
+      next sign-in returns the new address. This lookup may then miss the
+      existing user, which can create a duplicate account and cut the user off
+      from their existing data.
 
       Fix: key the lookup on the provider's `providerUserId` (OIDC `sub` claim)
       and treat email as a mutable contact attribute.
