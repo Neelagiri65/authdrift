@@ -1,14 +1,21 @@
 # authdrift
 
-> Find OAuth handlers that will break when users rename their Gmail.
+> Find OAuth code that identifies users by the `email` claim instead of the stable `sub` claim.
 
 [**Site & rule catalogue → authdrift.nativerse-ventures.com**](https://authdrift.nativerse-ventures.com) · [PyPI](https://pypi.org/project/authdrift/) · MIT licensed
 
-**Coverage today:** 6 rules across 6 ecosystems · 24 test fixtures (11 vulnerable + 11 safe + 2 edge) · 0 false positives on the safe matrix.
+**Status:** maintenance only; parked June 2026. See [Status](#status).
 
-On 31 March 2026, Google began letting users rename their primary Gmail address. Every OAuth integration that uses email as the user lookup key will silently create a duplicate account when a user renames. Most do.
+**Coverage:** 6 rules on `main`, 3 of them in the PyPI release (see [Install](#install)) · 24 test fixtures (11 vulnerable + 11 safe + 2 edge). On its own test files the ruleset flags all 11 vulnerable samples and none of the 11 safe ones. Those files were written by the rule author; precision on real-world code has not been measured.
 
-`authdrift` is a static analysis tool that scans your codebase for the exact patterns that explode on a Gmail rename — and on the ~0.04% baseline `sub`-claim drift Truffle Security documented in January 2025.
+On 31 March 2026, Google began letting users in the US change their Google Account username, which is their Gmail address. Google's guidance for developers ([Google Developers Blog, 2 April 2026](https://developers.googleblog.com/en/supporting-google-account-username-change-in-your-app/)) describes two cases:
+
+- While the grant the user gave your application before the change is still active, Google keeps sending the old email address.
+- If the user has revoked that grant, Google sends the new email address on the next sign-in.
+
+In the second case, an application that looks users up by email may not find the existing account, which can lead to a duplicate account and loss of access to existing data. The `sub` claim does not change in either case.
+
+`authdrift` is a static analysis tool: a small set of Semgrep rules and a thin CLI wrapper. It flags code that looks up a user by an email value where the `sub` claim should be the key. A finding is a place to review, not a confirmed vulnerability.
 
 ## Install
 
@@ -18,20 +25,29 @@ pip install authdrift
 
 Requires `semgrep` (installed automatically).
 
+<!-- Release note: this paragraph is the single statement of what each install contains. Update it when a new version is published. -->
+**What each install contains.** `pip install authdrift` installs release 0.1.0 from PyPI, which contains three rules (Passport.js, NextAuth, Python Django / SQLAlchemy) and the finding messages as first published, which overstate the risk; [Why this matters](#why-this-matters) has the accurate statement. All six rules and the corrected messages are on `main` only. To install them:
+
+```bash
+pip install git+https://github.com/Neelagiri65/authdrift.git
+```
+
 ## Use
 
 ```bash
 authdrift scan ./
 ```
 
-Example output:
+Example output (abridged):
 
 ```
 src/auth/google.ts
    12:18  WARNING  oauth-passport-email-as-primary-key
             This OAuth handler is using `profile.emails[0].value` as a user lookup key.
-            When a user renames their Gmail address, this lookup will fail and your
-            application will silently create a duplicate user record.
+            The `email` claim is not a stable identifier [...] once the user has
+            revoked that grant, the next sign-in returns the new address. This lookup
+            may then miss the existing user, which can create a duplicate account
+            and cut the user off from their existing data.
             Fix: use `profile.id` (the OIDC `sub` claim) as the immutable primary key.
 ```
 
@@ -43,8 +59,8 @@ authdrift scan ./ --json
 
 ## Exit codes
 
-- `0` — no findings (your codebase is clean)
-- `1` — findings detected (email-keyed OAuth handlers found)
+- `0` — no findings
+- `1` — findings detected (code matching a rule was found)
 - `2` — error (semgrep not found, invalid path, etc.)
 
 ## CI Integration
@@ -66,19 +82,26 @@ jobs:
       - run: authdrift scan ./
 ```
 
-The scan exits `1` on findings, failing the CI check.
+The scan exits `1` on findings, failing the CI check. The `pip install authdrift` line installs the PyPI release; see [Install](#install) for what it contains and for the git install line.
 
 ## Why this matters
 
-Atlassian's own KB confirms that SCIM email changes create duplicate Atlassian Cloud accounts. Google's developer documentation acknowledges that revoke + reauth produces duplicate accounts. The cascade is documented; the fix is not deployed.
+OpenID Connect Core ([section 5.7](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability)) says that only the `iss` and `sub` claims, used together, are a stable identifier for a user; `email` is not. Google's developer guidance on username changes ([2 April 2026](https://developers.googleblog.com/en/supporting-google-account-username-change-in-your-app/)) says the subject ID stays the same, that an application with a still-active grant keeps receiving the old address, and that after the user revokes the grant the next sign-in returns the new address, which can cause duplicate accounts and loss of access to existing data.
 
-`authdrift` flags the exact code patterns that produce phantom users after a rename event. Six rules across six ecosystems, narrowly scoped, designed to slot into CI alongside `semgrep`, `trufflehog`, and `gitleaks` without producing noise.
+So a Gmail address change does not by itself break an email-keyed lookup. The lookup may fail later, once the user's existing grant has been revoked and they sign in again. A longer guide is at [nativerse-ventures.com/oauth-sub-claim](https://nativerse-ventures.com/oauth-sub-claim).
+
+`authdrift` flags code shapes that can lead to a duplicate account in that case. The rules are narrow and are meant to run in CI alongside other scanners such as `semgrep`, `trufflehog` and `gitleaks`.
 
 ## What it catches today
+
+In PyPI release 0.1.0 and on `main`:
 
 - **Passport.js** handlers using `profile.emails[0].value` as a user lookup key (`passport-google-oauth20`, `passport-google-oauth2`)
 - **NextAuth** `signIn` callbacks resolving users by `user.email` against Prisma
 - **Python** (Django / SQLAlchemy) handlers querying by `userinfo['email']` from Google's userinfo response
+
+On `main` only:
+
 - **authlib** (Flask/Django) handlers using `userinfo['email']` or `userinfo.get('email')` as a lookup key
 - **Firebase Auth** code using `getUserByEmail()` instead of `getUser()` with uid
 - **Lucia v3** auth flows resolving users by email instead of provider subject ID
@@ -91,12 +114,15 @@ Atlassian's own KB confirms that SCIM email changes create duplicate Atlassian C
 
 ## Limitations
 
-authdrift catches the most common **direct** patterns — where email is used inline as a database lookup key in the same file as the OAuth handler. It does **not** catch:
+authdrift catches **direct** patterns only — where email is used inline as a database lookup key in the code that the rule matches. It does **not** catch:
 
-- **Indirect patterns** — email extracted into a variable or passed to a helper function in a different file (e.g. LibreChat's email-fallback pattern across `socialLogin.js`). These require manual review.
+- **Indirect patterns** — email extracted into a variable or passed to a helper function in a different file. These require manual review.
 - **Runtime-only email keying** — applications that resolve email to a user at the database level (stored procedures, views) rather than in application code.
-- **Non-Google OAuth providers** — the rules are scoped to Google OAuth patterns. Other providers (GitHub, Facebook, Apple) have similar risks but different code patterns.
-- **Database-level identity** — if your user table has a unique constraint on `email` rather than on `sub`, that's a schema-level vulnerability this tool can't see.
+- **Database-level identity** — if your user table has a unique constraint on `email` rather than on `sub`, that is a schema-level risk this tool can't see.
+
+It can also flag code that is fine:
+
+- **Rule scope** — the rules match lookup shapes and are not scoped to Google or to a sign-in flow. A match in code that is not resolving a federated sign-in (a password reset or an admin lookup, for example) is not a problem of the kind described here. Review each finding.
 
 ## False positive?
 
@@ -109,11 +135,9 @@ const user = await db.findUser({ email: profile.emails[0].value });
 
 This keeps the finding suppressed for that line while continuing to scan the rest of the file.
 
-## Roadmap
+## Status
 
-- More OAuth library coverage (omniauth, Clerk, Supabase Auth)
-- A `--fix` mode that suggests the `sub`-keyed equivalent
-- A hosted scan for organisations that can't run a CLI
+Maintenance only. The project was parked in June 2026: no new rules or features are planned.
 
 ## License
 
