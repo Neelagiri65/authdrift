@@ -6,7 +6,7 @@
 
 **Status:** maintenance only; parked June 2026. See [Status](#status).
 
-**Coverage:** 6 rules on `main`, 3 of them in the PyPI release (see [Install](#install)) · 24 test fixtures (11 vulnerable + 11 safe + 2 edge). On its own test files the ruleset flags all 11 vulnerable samples and none of the 11 safe ones. Those files were written by the rule author; precision on real-world code has not been measured.
+**Coverage:** 6 rules on `main`; the PyPI release may contain fewer (see [Install](#install)) · 24 test fixtures (11 vulnerable + 11 safe + 2 edge). On its own test files the ruleset flags all 11 vulnerable samples and none of the 11 safe ones. Those files were written by the rule author; precision on real-world code has not been measured.
 
 On 31 March 2026, Google began letting users in the US change their Google Account username, which is their Gmail address. Google's guidance for developers ([Google Developers Blog, 2 April 2026](https://developers.googleblog.com/en/supporting-google-account-username-change-in-your-app/)) describes two cases:
 
@@ -94,14 +94,11 @@ So a Gmail address change does not by itself break an email-keyed lookup. The lo
 
 ## What it catches today
 
-In PyPI release 0.1.0 and on `main`:
+The six rules on `main` are listed here; [Install](#install) says which of them the PyPI release contains.
 
 - **Passport.js** handlers using `profile.emails[0].value` as a user lookup key (`passport-google-oauth20`, `passport-google-oauth2`)
-- **NextAuth** `signIn` callbacks resolving users by `user.email` against Prisma
-- **Python** (Django / SQLAlchemy) handlers querying by `userinfo['email']` from Google's userinfo response
-
-On `main` only:
-
+- **NextAuth** / Prisma code resolving users by `user.email` (`findUnique` / `findFirst` with `where: { email }`)
+- **Python** (Django / SQLAlchemy) code querying a user model by `userinfo['email']`
 - **authlib** (Flask/Django) handlers using `userinfo['email']` or `userinfo.get('email')` as a lookup key
 - **Firebase Auth** code using `getUserByEmail()` instead of `getUser()` with uid
 - **Lucia v3** auth flows resolving users by email instead of provider subject ID
