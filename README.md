@@ -6,7 +6,7 @@
 
 **Status:** maintenance only; parked June 2026. See [Status](#status).
 
-**Coverage:** 6 rules on `main`; the PyPI release may contain fewer (see [Install](#install)) · 24 test fixtures (11 vulnerable + 11 safe + 2 edge). On its own test files the ruleset flags all 11 vulnerable samples and none of the 11 safe ones. Those files were written by the rule author; precision on real-world code has not been measured.
+**Coverage:** 6 rules · 24 test fixtures (11 vulnerable + 11 safe + 2 edge). On its own test files the ruleset flags all 11 vulnerable samples and none of the 11 safe ones. Those files were written by the rule author; precision on real-world code has not been measured.
 
 On 31 March 2026, Google began letting users in the US change their Google Account username, which is their Gmail address. Google's guidance for developers ([Google Developers Blog, 2 April 2026](https://developers.googleblog.com/en/supporting-google-account-username-change-in-your-app/)) describes two cases:
 
@@ -26,11 +26,7 @@ pip install authdrift
 Requires `semgrep` (installed automatically).
 
 <!-- Release note: this paragraph is the single statement of what each install contains. Update it when a new version is published. -->
-**What each install contains.** `pip install authdrift` installs release 0.1.0 from PyPI, which contains three rules (Passport.js, NextAuth, Python Django / SQLAlchemy) and the finding messages as first published, which overstate the risk; [Why this matters](#why-this-matters) has the accurate statement. All six rules and the corrected messages are on `main` only. To install them:
-
-```bash
-pip install git+https://github.com/Neelagiri65/authdrift.git
-```
+**What each install contains.** `pip install authdrift` installs release 0.1.1 from PyPI, which contains all six rules and the corrected finding messages. Release 0.1.0 contained three rules (Passport.js, NextAuth, Python Django / SQLAlchemy) and finding messages that overstated the risk; upgrade with `pip install -U authdrift`.
 
 ## Use
 
@@ -94,7 +90,7 @@ So a Gmail address change does not by itself break an email-keyed lookup. The lo
 
 ## What it catches today
 
-The six rules on `main` are listed here; [Install](#install) says which of them the PyPI release contains.
+The six rules are listed here.
 
 - **Passport.js** handlers using `profile.emails[0].value` as a user lookup key (`passport-google-oauth20`, `passport-google-oauth2`)
 - **NextAuth** / Prisma code resolving users by `user.email` (`findUnique` / `findFirst` with `where: { email }`)

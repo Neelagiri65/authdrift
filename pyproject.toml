@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "authdrift"
-version = "0.1.0"
+version = "0.1.1"
 description = "Find OAuth code that identifies users by the email claim instead of the stable sub claim."
 readme = "README.md"
 requires-python = ">=3.9"
