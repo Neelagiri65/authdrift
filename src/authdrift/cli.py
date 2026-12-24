@@ -42,7 +42,17 @@ def _scan(path: str, json_output: bool) -> int:
         )
         return 2
 
-    cmd = [semgrep_bin, "scan", "--config", _rules_path(), "--error", path]
+    cmd = [
+        semgrep_bin,
+        "scan",
+        "--config",
+        _rules_path(),
+        "--error",
+        "--metrics",
+        "off",
+        "--disable-version-check",
+        path,
+    ]
     if json_output:
         cmd.append("--json")
     return subprocess.call(cmd)
@@ -52,8 +62,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="authdrift",
         description=(
-            "Find OAuth handlers that will break when users rename their "
-            "identifier (e.g. a Gmail rename)."
+            "Find OAuth code that identifies users by the email claim "
+            "instead of the stable sub claim."
         ),
     )
     parser.add_argument(

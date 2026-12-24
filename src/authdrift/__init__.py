@@ -1,3 +1,3 @@
-"""authdrift — find OAuth handlers that break on identifier rename."""
+"""authdrift — find OAuth code that keys users on email instead of sub."""
 
 __version__ = "0.1.0"
