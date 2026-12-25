@@ -4,7 +4,7 @@
 
 [**Site & rule catalogue → authdrift.nativerse-ventures.com**](https://authdrift.nativerse-ventures.com) · [PyPI](https://pypi.org/project/authdrift/) · MIT licensed
 
-**Status:** maintenance only; parked June 2026. See [Status](#status).
+**Status:** archived on 25 December 2026. This repository is read-only and no further changes are planned. See [Status](#status).
 
 **Coverage:** 6 rules · 24 test fixtures (11 vulnerable + 11 safe + 2 edge). On its own test files the ruleset flags all 11 vulnerable samples and none of the 11 safe ones. Those files were written by the rule author; precision on real-world code has not been measured.
 
@@ -130,7 +130,7 @@ This keeps the finding suppressed for that line while continuing to scan the res
 
 ## Status
 
-Maintenance only. The project was parked in June 2026: no new rules or features are planned.
+Archived. The project was parked in June 2026 and this repository was made read-only on 25 December 2026: no new rules, features or fixes are planned, and issues and pull requests are closed. Release 0.1.1 stays on PyPI and the rules stay usable as they are. For what to change in your own sign-in code, see the guide at [nativerse-ventures.com/oauth-sub-claim](https://nativerse-ventures.com/oauth-sub-claim).
 
 ## License
 
